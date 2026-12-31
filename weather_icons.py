@@ -9,7 +9,7 @@ class WeatherIcons():
         self.icons = self.retreive_weather_icons()
 
     def retreive_weather_icons(self) -> dict:
-        url = "https://gist.githubusercontent.com/stellasphere/9490c195ed2b53c707087c8c2db4ec0c/raw/76b0cb0ef0bfd8a2ec988aa54e30ecd1b483495d/descriptions.json"
+        url = 'https://gist.githubusercontent.com/3deric/db95eaa5fbbe0d3ddbfb208918e5720b/raw/5acca0f6f3dd3d2a2ab0ea467a7a78c29be90b79/descriptions.json'
 
         response = {}
 
@@ -30,17 +30,17 @@ class WeatherIcons():
             print(f"Request failed: {e}")
         response = response.json()
         icons = {}
-        for code in response:
-            img_day = self.download_weather_image(response, code, 'day')
-            img_night = self.download_weather_image(response, code, 'night')
-            icons[code] = [img_day, img_night]
+        for entry in response:
+            img_day = self.download_weather_image(entry, 'day')
+            img_night = self.download_weather_image(entry, 'night')
+            icons[entry['code']] = [img_day, img_night]
         return icons
 
     def get_data(self):
         return self.icons
 
-    def download_weather_image(self, data : {}, code : str, time: str) -> Image.Image:
-        url = data[code][time]['image']
+    def download_weather_image(self, data : {}, time: str) -> Image.Image:
+        url = data[time]['image']
         try:
             response = requests.get(url, timeout=10)
             img_data = response.content
