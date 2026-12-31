@@ -2,14 +2,12 @@ import customtkinter
 from PIL import Image
 from datetime import datetime, timedelta
 
-from pandas.core.interchange import column
-
+import text_localization
 import weather_icons
 import vvo_data
 import weather_data
 import style
 import config
-from vvo_data import get_time_delta
 
 icons = None
 
@@ -37,7 +35,7 @@ class CurrentDayFrame(customtkinter.CTkFrame):
     def update_current_day(self):
         now = datetime.now()
         current_time = str(now.hour) + ':' + str(now.minute).zfill(2)
-        current_day = now.strftime("%A") + ' ' + str(now.day) + '. ' + now.strftime("%B") + ', ' + str(now.year)
+        current_day = loc.get_loc(now.strftime("%A")) + ' ' + str(now.day) + '. ' + loc.get_loc(now.strftime("%B")) + ', ' + str(now.year)
         self.current_time.configure(text = current_time)
         self.current_day.configure(text = current_day)
 
@@ -85,7 +83,7 @@ class CurrentWeatherFrame(customtkinter.CTkFrame):
         today = datetime.today()
         for i, fc in enumerate(self.weather_forecast):
             next_day = today + timedelta(days=i + 1)
-            fc.set_forecast_weather_view((next_day.strftime("%A")[:2],
+            fc.set_forecast_weather_view((next_day.strftime("%A"),
                                          icons.get_weather_image(weather.get_forecast_weather_code(i + 1), style.WEATHER_FORECAST_IMAGE_SIZE),
                                          weather.get_forecast_min_max_temp(i +1)))
 
@@ -136,7 +134,7 @@ class WeatherForecastView(customtkinter.CTkFrame):
         self.fc_range.grid(row=2, column=0, sticky='ew', padx=style.PADDING_TEXT, pady=(0,style.PADDING_TEXT))
 
     def set_forecast_weather_view(self, next):
-        self.fc_day.configure(text = next[0])
+        self.fc_day.configure(text = loc.get_loc(next[0])[:2])
         self.fc_icon.configure(text= '', image = next[1])
         self.fc_range.configure(text = next[2][0] + '\n-\n' + next[2][1])
 
@@ -192,9 +190,9 @@ class TransportEntryFrame(customtkinter.CTkFrame):
     def set_transport_entry(self, next : tuple):
         line_dir = (next[1][:style.TRANSPORT_ENTRY_CUTOFF] + '..') if len(next[1]) > style.TRANSPORT_ENTRY_CUTOFF else next[1]
         line_time_sched = vvo_data.convert_utc_to_timezone(next[3])
-        line_time_real = get_time_delta(vvo_data.convert_utc_to_timezone(next[2]))
+        line_time_real = vvo_data.get_time_delta(vvo_data.convert_utc_to_timezone(next[2]))
         self.line.configure(text = next[0] + ' ' + line_dir)
-        self.state.configure(text = next[4][:10])
+        self.state.configure(text = loc.get_loc(next[4])[:10])
         self.time_real.configure(text = line_time_real)
         self.time_sched.configure(text = str(line_time_sched.hour) + ':' + str(line_time_sched.minute).zfill(2))
 
@@ -274,7 +272,7 @@ class WeatherForecastEntryFrame(customtkinter.CTkFrame):
         self.rain_sep.grid(column=4, row =0, rowspan=2, sticky='nsw', padx=0, pady=5)
 
     def set_weather_forecast_entry(self, next : tuple):
-        self.day.configure(text=next[0])
+        self.day.configure(text=loc.get_loc(next[0]))
         self.day_date.configure(text=next[1].split('.')[0]+'. ' + next[1].split('.')[1][:4])
         self.current_icon.configure(image=next[2])
         self.temp.configure(text=next[3][0] + ' / ' + next[3][1])
@@ -304,8 +302,8 @@ class TabView(customtkinter.CTkTabview):
         #self.calendar_button = self._segmented_button._buttons_dict['Calendar']
         self._segmented_button.grid(sticky='nsew', padx = 0, pady = 0)
         self._segmented_button.configure(corner_radius = 5, border_width = 1)
-        self.transport_button.configure(font=style.TAB_FONT, image = self.transport_image, text = 'Transport')
-        self.weather_button.configure(font=style.TAB_FONT, image = self.weather_image, text = 'Weather')
+        self.transport_button.configure(font=style.TAB_FONT, image = self.transport_image, text = loc.get_loc('Transport'))
+        self.weather_button.configure(font=style.TAB_FONT, image = self.weather_image, text = loc.get_loc('Weather'))
         #self.calendar_button.configure(font=TAB_FONT, image = self.calendar_image, text = 'Calendar')
         self._segmented_button.configure(
             fg_color=customtkinter.ThemeManager.theme["CTkSegmentedButton"]["fg_color"],
@@ -363,6 +361,7 @@ class App(customtkinter.CTk):
         return "break"
 
 if __name__ == "__main__":
+    loc = text_localization.TextLocalization()
     icons = weather_icons.WeatherIcons()
     vvo = vvo_data.VVOData(config.STOP_ID)
     weather = weather_data.WeatherData(config.LOCATION[0], config.LOCATION[1])
